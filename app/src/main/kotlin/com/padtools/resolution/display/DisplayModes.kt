@@ -14,6 +14,7 @@ data class DisplayConfig(val width: Int, val height: Int, val density: Int) {
 enum class ResolutionMode(val label: String, val tagline: String, val shortSide: Int?) {
   NATIVE("2K", "Sharpest picture", null),
   P1200("1200p", "Balanced for gaming", 1200),
+  P1000("1000p", "Faster in heavy games", 1000),
   P800("800p", "Highest frame rate", 800),
 }
 

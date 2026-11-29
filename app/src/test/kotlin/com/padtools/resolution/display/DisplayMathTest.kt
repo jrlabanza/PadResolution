@@ -16,6 +16,7 @@ class DisplayMathTest {
   @Test
   fun lowerResolutionsKeepAspectRatioAndScaleDensityToMatch() {
     assertEquals(DisplayConfig(1200, 1920, 240), DisplayMath.configFor(ResolutionMode.P1200, pocoPadM1))
+    assertEquals(DisplayConfig(1000, 1600, 200), DisplayMath.configFor(ResolutionMode.P1000, pocoPadM1))
     assertEquals(DisplayConfig(800, 1280, 160), DisplayMath.configFor(ResolutionMode.P800, pocoPadM1))
   }
 
@@ -44,12 +45,16 @@ class DisplayMathTest {
   @Test
   fun pixelSavingsAreReported() {
     assertEquals(56, DisplayMath.pixelPercent(DisplayMath.configFor(ResolutionMode.P1200, pocoPadM1), pocoPadM1))
+    assertEquals(39, DisplayMath.pixelPercent(DisplayMath.configFor(ResolutionMode.P1000, pocoPadM1), pocoPadM1))
     assertEquals(25, DisplayMath.pixelPercent(DisplayMath.configFor(ResolutionMode.P800, pocoPadM1), pocoPadM1))
   }
 
   @Test
   fun modesLargerThanThePanelAreNotOffered() {
     val smallPanel = DisplayConfig(1200, 1920, 240)
-    assertEquals(listOf(ResolutionMode.NATIVE, ResolutionMode.P800), DisplayMath.availableModes(smallPanel))
+    assertEquals(
+      listOf(ResolutionMode.NATIVE, ResolutionMode.P1000, ResolutionMode.P800),
+      DisplayMath.availableModes(smallPanel),
+    )
   }
 }

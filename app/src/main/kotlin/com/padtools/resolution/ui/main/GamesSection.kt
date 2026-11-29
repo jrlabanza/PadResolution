@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -154,6 +156,7 @@ internal fun GamesSection(state: MainUiState, actions: GameActions) {
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GameCard(game: GameRow, state: MainUiState, actions: GameActions) {
   OutlinedCard(modifier = Modifier.fillMaxWidth()) {
@@ -165,8 +168,9 @@ private fun GameCard(game: GameRow, state: MainUiState, actions: GameActions) {
       AppIcon(game.packageName)
       Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(game.label, style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          GAME_MODES.forEach { mode ->
+        // Wraps onto a second line on a phone, where the chips do not fit side by side.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          state.modes.filter { it != ResolutionMode.NATIVE }.forEach { mode ->
             val size = DisplayMath.configFor(mode, state.native)
             FilterChip(
               selected = game.mode == mode,
@@ -249,6 +253,3 @@ private fun NoteWithButton(text: String, button: String, onClick: () -> Unit) {
     OutlinedButton(onClick = onClick) { Text(button) }
   }
 }
-
-/** A game never needs the panel's own resolution: that is what you get by not adding it. */
-private val GAME_MODES = listOf(ResolutionMode.P1200, ResolutionMode.P800)

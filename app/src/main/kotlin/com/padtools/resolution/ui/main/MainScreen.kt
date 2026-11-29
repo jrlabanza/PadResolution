@@ -403,7 +403,8 @@ private fun ResolutionPicker(state: MainUiState, onSelectMode: (ResolutionMode) 
     Text("Resolution", style = MaterialTheme.typography.titleMedium)
     BoxWithConstraints {
       val enabled = !state.busy && state.confirmSecondsLeft == null
-      if (maxWidth >= 560.dp) {
+      // Side by side only while each card still has room for its text.
+      if (maxWidth >= MODE_CARD_MIN_WIDTH * state.modes.size) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
           state.modes.forEach { mode ->
             ModeCard(mode, state, enabled, onSelectMode, Modifier.weight(1f))
@@ -576,6 +577,9 @@ private fun QuickSettingsNote() {
 }
 
 private const val SETUP_CHECK_INTERVAL_MS = 1000L
+
+/** Narrowest a resolution card can be beside the others before its text gets cramped. */
+private val MODE_CARD_MIN_WIDTH = 180.dp
 
 private fun describe(config: DisplayConfig): String =
   "${config.width} × ${config.height} at ${config.density} dpi"
