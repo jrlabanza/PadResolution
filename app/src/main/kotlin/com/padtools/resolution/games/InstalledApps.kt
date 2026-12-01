@@ -39,6 +39,18 @@ fun appLabel(context: Context, packageName: String): String =
     packageName
   }
 
+/**
+ * Whether the app is still on the tablet. A disabled app still counts, since it can be turned
+ * back on.
+ */
+fun isInstalled(context: Context, packageName: String): Boolean =
+  try {
+    context.packageManager.getApplicationInfo(packageName, PackageManager.MATCH_DISABLED_COMPONENTS)
+    true
+  } catch (e: PackageManager.NameNotFoundException) {
+    false
+  }
+
 fun appIcon(context: Context, packageName: String): ImageBitmap? =
   try {
     context.packageManager.getApplicationIcon(packageName).toBitmap(ICON_PX, ICON_PX).asImageBitmap()

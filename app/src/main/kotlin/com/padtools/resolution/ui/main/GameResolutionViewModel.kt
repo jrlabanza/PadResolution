@@ -15,6 +15,7 @@ import com.padtools.resolution.games.GameStore
 import com.padtools.resolution.games.InstalledApp
 import com.padtools.resolution.games.RunningApps
 import com.padtools.resolution.games.appLabel
+import com.padtools.resolution.games.isInstalled
 import com.padtools.resolution.games.launchIntent
 import com.padtools.resolution.games.launchableApps
 import kotlinx.coroutines.Dispatchers
@@ -102,10 +103,23 @@ class GameResolutionViewModel(application: Application) : AndroidViewModel(appli
   fun refresh() {
     viewModelScope.launch {
       syncing.withLock {
+        forgetUninstalled()
         val state = shizuku.state()
         if (state == ShizukuState.READY) syncWithAndroid()
         publish(state)
       }
+    }
+  }
+
+  /**
+   * Drops games that were uninstalled. Android forgets their downscaling along with the app, so
+   * there is nothing to undo, only the saved choice to remove.
+   */
+  private fun forgetUninstalled() {
+    for (packageName in store.all().keys.filterNot { isInstalled(getApplication(), it) }) {
+      store.remove(packageName)
+      confirmed -= packageName
+      changedWhileOpen -= packageName
     }
   }
 

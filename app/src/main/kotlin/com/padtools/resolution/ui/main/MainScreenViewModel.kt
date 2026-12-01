@@ -23,6 +23,7 @@ import com.padtools.resolution.games.RunningApps
 import com.padtools.resolution.games.appLabel
 import com.padtools.resolution.games.autostartAllowed
 import com.padtools.resolution.games.hasGameShortcut
+import com.padtools.resolution.games.isInstalled
 import com.padtools.resolution.games.launchIntent
 import com.padtools.resolution.games.launchableApps
 import com.padtools.resolution.games.requestGameShortcut
@@ -231,10 +232,14 @@ class MainScreenViewModel(application: Application) : AndroidViewModel(applicati
     _uiState.update { it.copy(shortcutBlocked = false) }
   }
 
-  private fun gameRows(): List<GameRow> =
-    games.games()
+  /** The user's games, after dropping any that were uninstalled since the app last looked. */
+  private fun gameRows(): List<GameRow> {
+    val (installed, gone) = games.games().partition { isInstalled(getApplication(), it.packageName) }
+    gone.forEach { games.removeGame(it.packageName) }
+    return installed
       .map { GameRow(it.packageName, appLabel(getApplication(), it.packageName), it.mode) }
       .sortedBy { it.label.lowercase() }
+  }
 
   /** The setup guide's Shizuku button: retries whichever step is next, even if already tried. */
   fun setUpWithShizuku() = continueShizukuSetup(shizuku.state(), automatic = false)
