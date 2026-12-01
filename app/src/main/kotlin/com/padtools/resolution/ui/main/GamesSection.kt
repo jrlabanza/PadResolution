@@ -192,13 +192,18 @@ private fun GameCard(game: GameRow, state: MainUiState, actions: GameActions) {
 }
 
 @Composable
-private fun GamePicker(apps: List<InstalledApp>, onPick: (String) -> Unit, onClose: () -> Unit) {
+internal fun GamePicker(
+  apps: List<InstalledApp>,
+  onPick: (String) -> Unit,
+  onClose: () -> Unit,
+  emptyText: String = "Every app on this tablet is already in your list.",
+) {
   AlertDialog(
     onDismissRequest = onClose,
     title = { Text("Add a game") },
     text = {
       if (apps.isEmpty()) {
-        Text("Every app on this tablet is already in your list.")
+        Text(emptyText)
       } else {
         LazyColumn(modifier = Modifier.heightIn(max = 480.dp)) {
           items(apps, key = { it.packageName }) { app ->
@@ -228,7 +233,7 @@ private fun GamePicker(apps: List<InstalledApp>, onPick: (String) -> Unit, onClo
 }
 
 @Composable
-private fun AppIcon(packageName: String) {
+internal fun AppIcon(packageName: String) {
   val context = LocalContext.current
   val icon = remember(packageName) { appIcon(context, packageName) }
   Box(Modifier.size(40.dp)) {
@@ -238,7 +243,7 @@ private fun AppIcon(packageName: String) {
 }
 
 @Composable
-private fun NoteWithButton(text: String, button: String, onClick: () -> Unit) {
+internal fun NoteWithButton(text: String, button: String, onClick: () -> Unit) {
   Row(
     modifier = Modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.spacedBy(16.dp),

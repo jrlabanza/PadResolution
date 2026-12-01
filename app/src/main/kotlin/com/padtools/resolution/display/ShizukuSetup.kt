@@ -6,7 +6,11 @@ import android.content.pm.PackageManager
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import rikka.shizuku.Shizuku
 
 /** Whether Shizuku can do the one-time setup instead of a computer, and if not, what is missing. */
@@ -23,11 +27,11 @@ enum class ShizukuState {
 }
 
 /**
- * Does the one-time setup through Shizuku, so no computer is needed.
+ * Runs `adb shell` commands through Shizuku, so no computer is needed.
  *
- * Shizuku runs a service with the same rights as `adb shell`. Through it the app runs the same
- * `pm grant` command the setup guide asks for on a computer. That is all Shizuku is used for:
- * once the permission is granted the app never talks to it again.
+ * Shizuku runs a service with the same rights as `adb shell`. Through it the app runs the
+ * one-time `pm grant` the setup guide asks for on a computer, and the game downscaling
+ * commands, which Android only accepts from the shell.
  */
 class ShizukuSetup(private val context: Context) {
 
@@ -69,6 +73,45 @@ class ShizukuSetup(private val context: Context) {
           throw DisplayChangeException(refusalReason(errors + output))
         }
         Result.success(Unit)
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        Result.failure(if (e is DisplayChangeException) e else DisplayChangeException(e.message ?: e.javaClass.simpleName))
+      }
+    }
+
+  /**
+   * Runs a shell command with Shizuku's rights and returns what it printed. Fails with the
+   * command's own error when it exits with an error.
+   */
+  suspend fun run(vararg command: String): Result<String> =
+    withContext(Dispatchers.IO) {
+      try {
+        if (state() != ShizukuState.READY) throw DisplayChangeException("Shizuku is not ready.")
+        val process = shizukuProcess(*command)
+        // Shizuku's timed wait can return before the command has ended, so read everything the
+        // command prints (which ends when it does) and then wait for its exit code.
+        val finished =
+          withTimeoutOrNull(TimeUnit.SECONDS.toMillis(GRANT_TIMEOUT_SECONDS)) {
+            coroutineScope {
+              val output = async(Dispatchers.IO) { process.inputStream.bufferedReader().use { it.readText() } }
+              val errors = async(Dispatchers.IO) { process.errorStream.bufferedReader().use { it.readText() } }
+              val texts = output.await() to errors.await()
+              runInterruptible(Dispatchers.IO) { process.waitFor() }
+              texts
+            }
+          }
+        if (finished == null) {
+          process.destroy()
+          throw DisplayChangeException("Shizuku did not answer.")
+        }
+        val (output, errors) = finished
+        if (process.exitValue() != 0) {
+          throw DisplayChangeException(
+            (errors + output).lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: "The command failed."
+          )
+        }
+        Result.success(output)
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {

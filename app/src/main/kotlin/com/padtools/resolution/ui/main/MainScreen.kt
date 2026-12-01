@@ -184,6 +184,8 @@ internal fun MainScreen(
         Actions(state, onApply, onReset)
         if (state.hasPermission) QuickSettingsNote()
         HorizontalDivider()
+        GameResolutionSection()
+        HorizontalDivider()
         GamesSection(state, gameActions)
       }
     }
